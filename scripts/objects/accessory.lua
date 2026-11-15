@@ -4,12 +4,16 @@
 ---
 ---@field display table<string, boolean>
 ---
+---@field back string
+---
 ---@field offset table<number, number>
 ---@field offsets table<string, table<number, number>>
 ---
 ---@field actor string
 ---
 ---
+---@field getBack fun(self : Accessory) : FacingDirection
+---@field setBack fun(self : Accessory, dir : FacingDirection)
 ---@field shouldDisplay fun(self : Accessory, id : string) : boolean
 
 ---@overload fun(...) : Accessory
@@ -21,6 +25,20 @@ function Accessory:init()
 
     -- Display characters (false by default)
     self.display = {}
+
+    -- If chara is facing this way, move the accesory back
+    ---@type FacingDirection
+    self.back = "down"
+end
+
+---@return FacingDirection
+function Accessory:getBack()
+    return self.back
+end
+
+---@param dir FacingDirection
+function Accessory:setBack(dir)
+    self.back = dir
 end
 
 ---@param id string

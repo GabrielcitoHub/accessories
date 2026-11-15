@@ -3,6 +3,10 @@
     "authors": [
         "Gabrielcito"
     ],
-    "version": "v1.0.0",
-    "engineVer": "v0.10.0-dev"
+    "version": "v1.1.4",
+    "engineVer": "v0.10.0-dev",
+
+    "config": {
+        "only_update_on_map_spawn": false
+    }
 }

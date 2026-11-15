@@ -42,6 +42,10 @@ function CharacterAccessory:init(accessory, actor, chara, x, y)
     self.dupe_index = 0
 end
 
+function CharacterAccessory:getAccessory()
+    return self.accessory
+end
+
 function CharacterAccessory:getDebugInfo()
     local info = super.getDebugInfo(self)
 
@@ -97,6 +101,10 @@ function CharacterAccessory:getCharaFacing()
     return self.chara.facing
 end
 
+function CharacterAccessory:getBack()
+    return self.accessory:getBack()
+end
+
 function CharacterAccessory:getCharaLayer()
     return self.chara.layer
 end
@@ -132,8 +140,43 @@ function CharacterAccessory:setActor(actor)
     if self.sprite then
         self.sprite:remove()
     end
+    
+    if self.chara then
+        local actor_path = self.actor.path
 
-    self.sprite = self.actor:createSprite()
+        self.actor.accessory_path = actor_path
+        self.actor.path = self.chara.actor.path .. "/" .. self.actor.path
+
+        function self.actor:onSpriteInit(sprite)
+            sprite.accessory_path = actor_path
+
+            ---@param name string  The relative path of the sprite to get the full path of.
+            function sprite:getPath(name)
+                local path
+                if self.path ~= "" and name ~= "" then
+                    path = self.path .. "/" .. name
+                else
+                    path = self.path .. name
+                end
+                
+                if Assets.getFramesOrTexture(path) or not self.accessory_path then
+                    return path
+                else
+                    local accessoryPath
+                    if self.accessory_path ~= "" and name ~= "" then
+                        accessoryPath = self.accessory_path .. "/" .. name
+                    else
+                        accessoryPath = self.accessory_path .. name
+                    end
+
+                    return accessoryPath
+                end
+            end
+        end
+
+        self.sprite = self.actor:createSprite()
+    end
+
     self.sprite:setFacing(self:getFacing())
     self.sprite.inherit_color = true
     self:addChild(self.sprite)
@@ -255,18 +298,33 @@ function CharacterAccessory:updateSpin()
     end
 end
 
-function CharacterAccessory:updateChara()
+function CharacterAccessory:updateSprite()
     local chara = self.chara
     if not chara then return end
 
     self:setFacing(chara:getFacing())
-    self.sprite:setFrame(chara.sprite.frame)
+
+    local offset
+    for _, sprite in ipairs(self.sprite.sprite_options) do
+        if self.sprite.actor:hasOffset(sprite) then
+            offset = { self.sprite.actor:getOffset(sprite) }
+            break
+        end
+    end
+
+    if offset then
+        self.sprite.force_offset = offset
+    end
+
+    self.sprite.walking = chara.sprite.walking
+    self.sprite.walk_speed = chara.sprite.walk_speed
 end
 
 function CharacterAccessory:updateLayer()
     local facing = self:getCharaFacing()
+    local back = self:getBack() or "down"
     local layer = self:getCharaLayer()
-    if facing == "down" then
+    if facing == back then
         self:setLayer(layer - 1)
     else
         self:setLayer(layer)
@@ -292,7 +350,7 @@ function CharacterAccessory:update()
     self.actor:onWorldUpdate(self)
 
     self:updateSpin()
-    self:updateChara()
+    self:updateSprite()
     self:updateLayer()
     self:updateDupe()
 

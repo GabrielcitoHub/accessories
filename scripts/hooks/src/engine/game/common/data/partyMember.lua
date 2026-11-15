@@ -14,8 +14,8 @@ end
 
 -- *(Override)* Called when a character accessory has successfully spawned in
 ---@param characterAccessory CharacterAccessory
----@param actorId string
-function PartyMember:onAccessoryCreate(characterAccessory, actorId)
+---@param accessory Accessory
+function PartyMember:onAccessoryCreate(characterAccessory, accessory)
 end
 
 return PartyMember
