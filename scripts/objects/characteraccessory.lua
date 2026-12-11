@@ -11,6 +11,7 @@ function CharacterAccessory:init(accessory, actor, chara, x, y)
 
     if type(actor) == "string" then
         actor = Registry.createActor(actor)
+        self.owns_actor = true
     end
 
     if type(chara) == "string" then
@@ -134,8 +135,6 @@ function CharacterAccessory:setActor(actor)
 
     self.width = actor:getWidth()
     self.height = actor:getHeight()
-
-    self.collider = Hitbox(self, self.actor:getHitbox())
 
     if self.sprite then
         self.sprite:remove()
@@ -316,8 +315,60 @@ function CharacterAccessory:updateSprite()
         self.sprite.force_offset = offset
     end
 
-    self.sprite.walking = chara.sprite.walking
+    local accessory = self:getAccessory()
+    
+    local unsyncable = false
+    local sync
+    if not accessory then
+        unsyncable = true
+    else
+        sync = accessory:getSync()
+    end
+    
     self.sprite.walk_speed = chara.sprite.walk_speed
+
+    if unsyncable or not sync then
+        self.sprite.walking = chara.sprite.walking
+    else
+        self.sprite:setFrame(chara.sprite.frame)
+        self.sprite.walking = false
+    end
+end
+
+function CharacterAccessory:updateBump()
+    local accessory = self:getAccessory()
+    if not accessory then return end
+
+    local shouldBump = accessory:shouldBump()
+    if not shouldBump then return end
+
+    local bump = accessory:getBump()
+    if not bump then return end
+
+    local facing = self:getCharaFacing()
+    local currentBump = bump[facing]
+
+    local bumpscosity = accessory:getBumpscosity()
+    local x, y = currentBump[1], currentBump[2]
+    x = x * bumpscosity
+    y = y * bumpscosity
+
+    local sprite = self.chara.sprite
+    local offset = sprite.force_offset or {0, 0}
+
+    local bumpFrames = accessory:getBumpFrames()
+    if bumpFrames then
+        local frame = sprite.frame
+        if bumpFrames[frame] then
+            offset[1] = offset[1] + x
+            offset[2] = offset[2] + y
+        end
+    else
+        offset[1] = offset[1] + x
+        offset[2] = offset[2] + y
+    end
+
+    self.sprite.force_offset = offset
 end
 
 function CharacterAccessory:updateLayer()
@@ -346,13 +397,31 @@ function CharacterAccessory:updateDupe()
     end
 end
 
-function CharacterAccessory:update()
+function CharacterAccessory:updateBumpscosity()
+    local bumpscosity = accessory:getBumpscosity()
+    if not bumpscosity then return end
+
+    local success = MathUtils.random(1, 999999999)
+    if success ~= 1 then return end
+
+    print("Coding is like trying out new outfits, you never get what you want, but if you keep looking around you will eventually find something that fits you :D!")
+end
+
+function CharacterAccessory:updateActor()
+    if not self.owns_actor then return end
+
     self.actor:onWorldUpdate(self)
+end
+
+function CharacterAccessory:update()
+    self:updateActor()
 
     self:updateSpin()
     self:updateSprite()
+    self:updateBump()
     self:updateLayer()
     self:updateDupe()
+    self:updateBumpscosity()
 
     super.update(self)
 end
@@ -366,11 +435,17 @@ end
 function CharacterAccessory:draw()
     super.draw(self)
 
-    self.actor:onWorldDraw(self)
-
     if DEBUG_RENDER then
-        self.collider:draw(0, 1, 0)
+        local r, g, b, a = love.graphics.getColor()
+        love.graphics.setColor(r * 0.8, g * 0.8, b * 0.8, 0.6)
+
+        local x, y = self.sprite:getPosition()
+        local w, h = self.sprite:getSize()
+        love.graphics.rectangle("line", x, y, w, h)
     end
+    
+    if not self.owns_actor then return end
+    self.actor:onWorldDraw(self)
 end
 
 ---@param encounter Encounter
